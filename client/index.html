@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Code Companion</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --text-dim: #7d8590;
+      --accent: #58a6ff;
+      --accent-dim: #1f6feb33;
+      --green: #3fb950;
+      --red: #f85149;
+      --code-bg: #1c2128;
+      --font-mono: "SF Mono", "Fira Code", "JetBrains Mono", Consolas, monospace;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ---- HEADER ---- */
+    header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    header h1 {
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-dim);
+      margin-left: auto;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--red);
+      transition: background 0.3s;
+    }
+
+    .status-dot.connected { background: var(--green); }
+
+    .badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 12px;
+      background: var(--accent-dim);
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    /* ---- MESSAGES ---- */
+    #messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .msg {
+      max-width: 780px;
+      width: 100%;
+      margin: 0 auto;
+      line-height: 1.6;
+    }
+
+    .msg-user {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 14px;
+    }
+
+    .msg-ai {
+      font-size: 14px;
+      padding: 4px 0;
+    }
+
+    .msg-ai pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 16px;
+      overflow-x: auto;
+      margin: 8px 0;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .msg-ai code {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      background: var(--code-bg);
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .sources {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .source-tag {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: var(--accent-dim);
+      color: var(--accent);
+      font-family: var(--font-mono);
+    }
+
+    .msg-error {
+      color: var(--red);
+      font-size: 13px;
+      padding: 8px 12px;
+      background: #f8514922;
+      border-radius: 8px;
+      max-width: 780px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .thinking {
+      color: var(--text-dim);
+      font-size: 13px;
+      max-width: 780px;
+      margin: 0 auto;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .thinking::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      background: var(--accent);
+      border-radius: 50%;
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.3; }
+      50% { opacity: 1; }
+    }
+
+    /* ---- INPUT ---- */
+    .input-area {
+      padding: 16px 24px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .input-wrap {
+      max-width: 780px;
+      margin: 0 auto;
+      display: flex;
+      gap: 8px;
+    }
+
+    #input {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      color: var(--text);
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+      resize: none;
+      min-height: 42px;
+      max-height: 200px;
+    }
+
+    #input:focus { border-color: var(--accent); }
+
+    #input::placeholder { color: var(--text-dim); }
+
+    #send {
+      background: var(--accent);
+      color: #000;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 20px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      align-self: flex-end;
+      transition: opacity 0.2s;
+    }
+
+    #send:hover { opacity: 0.85; }
+    #send:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .hint {
+      max-width: 780px;
+      margin: 4px auto 0;
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    /* ---- WELCOME ---- */
+    .welcome {
+      max-width: 780px;
+      margin: auto;
+      text-align: center;
+      padding: 60px 24px;
+    }
+
+    .welcome h2 {
+      font-size: 22px;
+      margin-bottom: 8px;
+    }
+
+    .welcome p {
+      color: var(--text-dim);
+      font-size: 14px;
+      margin-bottom: 24px;
+    }
+
+    .examples {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 420px;
+      margin: 0 auto;
+    }
+
+    .example-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 16px;
+      color: var(--text);
+      font-size: 13px;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.2s;
+    }
+
+    .example-btn:hover { border-color: var(--accent); }
+
+    /* ---- SCROLLBAR ---- */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <polyline points="16 18 22 12 16 6"></polyline>
+    <polyline points="8 6 2 12 8 18"></polyline>
+  </svg>
+  <h1>Code Companion</h1>
+  <span class="badge">LOCAL LLM</span>
+  <div class="status">
+    <div class="status-dot" id="statusDot"></div>
+    <span id="statusText">Disconnected</span>
+  </div>
+</header>
+
+<div id="messages">
+  <div class="welcome" id="welcome">
+    <h2>&lt;/&gt; Code Companion</h2>
+    <p>Ask questions about your codebase. Everything runs locally — your code never leaves this machine.</p>
+    <div class="examples">
+      <button class="example-btn" onclick="askExample(this)">What does this codebase do?</button>
+      <button class="example-btn" onclick="askExample(this)">Find potential bugs or issues</button>
+      <button class="example-btn" onclick="askExample(this)">Explain the main functions</button>
+      <button class="example-btn" onclick="askExample(this)">How can I improve this code?</button>
+    </div>
+  </div>
+</div>
+
+<div class="input-area">
+  <div class="input-wrap">
+    <textarea
+      id="input"
+      placeholder="Ask about your code..."
+      rows="1"
+      autofocus
+    ></textarea>
+    <button id="send" onclick="send()">Send</button>
+  </div>
+  <div class="hint">Enter to send · Shift+Enter for new line</div>
+</div>
+
+<script>
+// ============================================================
+//  STATE
+// ============================================================
+let ws = null;
+let isStreaming = false;
+let currentAiMsg = null;
+let currentText = "";
+let reconnectAttempts = 0;
+const MAX_RECONNECT = 10;
+
+// ============================================================
+//  WEBSOCKET
+// ============================================================
+function connect() {
+  const protocol = location.protocol === "https:" ? "wss:" : "ws:";
+  ws = new WebSocket(`${protocol}//${location.host}`);
+
+  ws.onopen = () => {
+    reconnectAttempts = 0;
+    setStatus(true);
+    console.log("[ws] connected");
+  };
+
+  ws.onclose = () => {
+    setStatus(false);
+    if (reconnectAttempts < MAX_RECONNECT) {
+      const delay = Math.min(1000 * 2 ** reconnectAttempts, 10000);
+      reconnectAttempts++;
+      console.log(`[ws] reconnecting in ${delay}ms (#${reconnectAttempts})`);
+      setTimeout(connect, delay);
+    }
+  };
+
+  ws.onerror = (err) => console.error("[ws] error", err);
+
+  ws.onmessage = (e) => {
+    const msg = JSON.parse(e.data);
+
+    switch (msg.type) {
+      case "sources":
+        showSources(msg.sources);
+        break;
+
+      case "stream_start":
+        isStreaming = true;
+        currentText = "";
+        currentAiMsg = addMessage("ai", "");
+        updateSendButton();
+        break;
+
+      case "stream_chunk":
+        currentText += msg.content;
+        renderMarkdown(currentAiMsg, currentText);
+        scrollToBottom();
+        break;
+
+      case "stream_end":
+        isStreaming = false;
+        updateSendButton();
+        break;
+
+      case "error":
+        addMessage("error", msg.message);
+        isStreaming = false;
+        updateSendButton();
+        break;
+    }
+  };
+}
+
+// ============================================================
+//  UI HELPERS
+// ============================================================
+function setStatus(connected) {
+  document.getElementById("statusDot").className =
+    `status-dot${connected ? " connected" : ""}`;
+  document.getElementById("statusText").textContent =
+    connected ? "Connected" : "Disconnected";
+}
+
+function addMessage(role, text) {
+  const welcome = document.getElementById("welcome");
+  if (welcome) welcome.remove();
+
+  const container = document.getElementById("messages");
+  const div = document.createElement("div");
+
+  if (role === "user") {
+    div.className = "msg msg-user";
+    div.textContent = text;
+  } else if (role === "ai") {
+    div.className = "msg msg-ai";
+  } else if (role === "error") {
+    div.className = "msg-error";
+    div.textContent = text;
+  } else if (role === "thinking") {
+    div.className = "thinking";
+    div.textContent = text;
+    div.id = "thinking-indicator";
+  }
+
+  container.appendChild(div);
+  scrollToBottom();
+  return div;
+}
+
+function showSources(sources) {
+  const thinkEl = document.getElementById("thinking-indicator");
+  if (thinkEl) thinkEl.remove();
+
+  const container = document.getElementById("messages");
+  const div = document.createElement("div");
+  div.className = "sources";
+  div.style.maxWidth = "780px";
+  div.style.margin = "0 auto";
+  div.style.width = "100%";
+
+  sources.forEach((s) => {
+    const tag = document.createElement("span");
+    tag.className = "source-tag";
+    tag.textContent = s;
+    div.appendChild(tag);
+  });
+
+  container.appendChild(div);
+}
+
+function renderMarkdown(el, text) {
+  // Lightweight markdown: code blocks + inline code + bold
+  let html = escapeHtml(text);
+
+  // Fenced code blocks
+  html = html.replace(/```(\w*)\n([\s\S]*?)```/g, (_, lang, code) => {
+    return `<pre><code>${code.trim()}</code></pre>`;
+  });
+
+  // Inline code
+  html = html.replace(/`([^`]+)`/g, "<code>$1</code>");
+
+  // Bold
+  html = html.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+
+  // Line breaks
+  html = html.replace(/\n/g, "<br>");
+
+  el.innerHTML = html;
+}
+
+function escapeHtml(str) {
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function scrollToBottom() {
+  const container = document.getElementById("messages");
+  container.scrollTop = container.scrollHeight;
+}
+
+function updateSendButton() {
+  document.getElementById("send").disabled = isStreaming;
+}
+
+// ============================================================
+//  SEND
+// ============================================================
+function send() {
+  const input = document.getElementById("input");
+  const text = input.value.trim();
+  if (!text || isStreaming) return;
+
+  addMessage("user", text);
+  addMessage("thinking", "Searching codebase...");
+
+  ws.send(JSON.stringify({
+    type: "query",
+    payload: { question: text },
+  }));
+
+  input.value = "";
+  autoResize(input);
+}
+
+function askExample(btn) {
+  document.getElementById("input").value = btn.textContent;
+  send();
+}
+
+// ============================================================
+//  INPUT HANDLING
+// ============================================================
+const input = document.getElementById("input");
+
+input.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    send();
+  }
+});
+
+input.addEventListener("input", () => autoResize(input));
+
+function autoResize(el) {
+  el.style.height = "auto";
+  el.style.height = Math.min(el.scrollHeight, 200) + "px";
+}
+
+// ============================================================
+//  INIT
+// ============================================================
+connect();
+</script>
+
+</body>
+</html>
